@@ -13,6 +13,8 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+# Fixed IDs and no date in the SVGs, so a rerun on the same data changes nothing.
+matplotlib.rcParams["svg.hashsalt"] = "scorecard-check-map"
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
@@ -78,7 +80,7 @@ def heatmap(rates: list[dict], ecosystems: list[str], order: list[str], out: Pat
              fontsize=8.5, color=INK2, va="top")
     fig.tight_layout(rect=(0, 0, 1, 0.9))
     for ext in ("svg", "png"):
-        fig.savefig(out.with_suffix("." + ext), facecolor=SURFACE)
+        fig.savefig(out.with_suffix("." + ext), facecolor=SURFACE, metadata={"Date": None} if ext == "svg" else None)
     plt.close(fig)
 
 
@@ -109,7 +111,7 @@ def cheap_fixes(pooled: list[dict], meta: dict[str, dict], out: Path) -> list[di
     ax.set_ylim(-0.6, len(rows) - 0.4)
     fig.tight_layout(rect=(0, 0, 1, 0.82))
     for ext in ("svg", "png"):
-        fig.savefig(out.with_suffix("." + ext), facecolor=SURFACE)
+        fig.savefig(out.with_suffix("." + ext), facecolor=SURFACE, metadata={"Date": None} if ext == "svg" else None)
     plt.close(fig)
     return rows[::-1]
 
@@ -225,7 +227,9 @@ def build(data: Path, root: Path, today: datetime.date | None = None) -> None:
     site.mkdir(exist_ok=True)
     for name in ("check-heatmap.svg", "cheap-fixes.svg"):
         shutil.copy(figures / name, site / name)
-    findings_html = "".join(f"<li>{_md_bold(line[2:])}</li>" for line in lines if line.startswith("- **"))
+    start = lines.index("## Findings") + 2
+    findings = lines[start:lines.index("", start)]
+    findings_html = "".join(f"<li>{_md_bold(line[2:])}</li>" for line in findings)
     (site / "index.html").write_text(_page(findings_html, coverage, today), encoding="utf-8")
 
 

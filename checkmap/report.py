@@ -6,6 +6,8 @@ The report names checks and ecosystems, never individual projects or maintainers
 
 import csv
 import datetime
+import json
+import os
 import shutil
 from collections import defaultdict
 from pathlib import Path
@@ -225,60 +227,116 @@ def build(data: Path, root: Path, today: datetime.date | None = None) -> None:
 
     site = root / "docs"
     site.mkdir(exist_ok=True)
-    for name in ("check-heatmap.svg", "cheap-fixes.svg"):
-        shutil.copy(figures / name, site / name)
-    start = lines.index("## Findings") + 2
-    findings = lines[start:lines.index("", start)]
-    findings_html = "".join(f"<li>{_md_bold(line[2:])}</li>" for line in findings)
-    (site / "index.html").write_text(_page(findings_html, coverage, today), encoding="utf-8")
+    for stale in ("check-heatmap.svg", "cheap-fixes.svg"):
+        (site / stale).unlink(missing_ok=True)
+    data = _page_data(pooled, rates, ecosystems, order, gaps, cheap, sparse, coverage, meta, checks, today)
+    template = (Path(__file__).parent / "page_template.html").read_text(encoding="utf-8")
+    page = (template.replace("__DATA__", json.dumps(data, separators=(",", ":")))
+            .replace("__DATE__", today.strftime("%B %-d, %Y") if os.name != "nt" else today.strftime("%B %d, %Y").replace(" 0", " "))
+            .replace("__REPO_URL__", REPO_URL)
+            .replace("__SITE_URL__", SITE_URL)
+            .replace("__OG_DESCRIPTION__", data["og_description"]))
+    (site / "index.html").write_text(page, encoding="utf-8")
+    (site / "favicon.svg").write_text(FAVICON, encoding="utf-8")
+    og_image(data, site / "og-image.png")
+
+
+REPO_URL = "https://github.com/bhuvan-somisetty/scorecard-check-map"
+SITE_URL = "https://bhuvan-somisetty.github.io/scorecard-check-map/"
+RAW_URL = "https://raw.githubusercontent.com/bhuvan-somisetty/scorecard-check-map/main/data/"
+
+# A 3x3 grid of cells in the heatmap's blues, one cell in the page accent: a tiny check map.
+FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<rect width="32" height="32" rx="7" fill="#172c45"/>
+<g transform="translate(6 6)">
+<rect x="0" y="0" width="6" height="6" rx="1.5" fill="#9ec5f4"/><rect x="7" y="0" width="6" height="6" rx="1.5" fill="#3987e5"/><rect x="14" y="0" width="6" height="6" rx="1.5" fill="#cde2fb"/>
+<rect x="0" y="7" width="6" height="6" rx="1.5" fill="#3987e5"/><rect x="7" y="7" width="6" height="6" rx="1.5" fill="#ff693d"/><rect x="14" y="7" width="6" height="6" rx="1.5" fill="#6da7ec"/>
+<rect x="0" y="14" width="6" height="6" rx="1.5" fill="#cde2fb"/><rect x="7" y="14" width="6" height="6" rx="1.5" fill="#6da7ec"/><rect x="14" y="14" width="6" height="6" rx="1.5" fill="#9ec5f4"/>
+</g>
+</svg>
+"""
 
 
 def _recent_repos(checks: list[dict], today: datetime.date) -> set[str]:
     return {r["repo"] for r in checks if (today - datetime.date.fromisoformat(r["scorecard_date"])).days <= analyze.MAX_AGE_DAYS}
 
 
-def _md_bold(text: str) -> str:
-    parts = text.split("**")
-    return "".join(f"<strong>{p}</strong>" if i % 2 else p for i, p in enumerate(parts))
+def _page_data(pooled, rates, ecosystems, order, gaps, cheap, sparse, coverage, meta, checks, today) -> dict:
+    cells = {}
+    for r in rates:
+        if r["low_share"] == "":
+            continue
+        cells[f"{r['ecosystem']}|{r['check']}"] = {
+            "share": float(r["low_share"]), "n": int(r["repos_scored"]), "low": int(r["repos_low"]),
+            "lo": float(r["ci_low"]), "hi": float(r["ci_high"]),
+        }
+
+    packages = sum(int(c["packages"]) for c in coverage)
+    repos = len({r["repo"] for r in checks})
+    recent = len(_recent_repos(checks, today))
+    stats = [
+        {"value": f"{packages:,}", "label": "most depended-on packages"},
+        {"value": str(len(ecosystems)), "label": "ecosystems: " + ", ".join(ecosystems)},
+        {"value": f"{recent:,}", "label": "recent Scorecard results"},
+        {"value": str(len(order)), "label": "checks compared"},
+    ]
+
+    def pc(v):
+        return f"{float(v) * 100:.0f}%"
+
+    cards = []
+    for g in gaps[:4]:
+        hi, lo = g["high"], g["low"]
+        cards.append({
+            "kicker": g["check"],
+            "big": f'<span class="hi">{pc(hi["low_share"])}</span> {hi["ecosystem"]} <span class="vs">vs</span> {pc(lo["low_share"])} {lo["ecosystem"]}',
+            "text": f"Share of repos with {g['check']} at 0-4. The 95% intervals don't overlap.",
+        })
+    if cheap:
+        top = cheap[0]
+        others = ", ".join(f"{c['check']} ({c['share'] * 100:.0f}%)" for c in cheap[1:3])
+        cards.append({
+            "kicker": "Where help is cheap", "wide": True,
+            "big": f'<span class="hi">{top["share"] * 100:.0f}%</span> of repos are low on {top["check"]}',
+            "text": f"Scorecard rates the fix as Low effort and the risk as {meta[top['check']]['risk']}. Next: {others}.",
+        })
+    if sparse:
+        counts = sorted({int(p["results_with_check"]) for p in sparse})
+        cards.append({
+            "kicker": "Coverage gap in the public API", "wide": True,
+            "big": f'<span class="hi">{counts[-1]}</span> of {recent} results include Vulnerabilities',
+            "text": ", ".join(p["check"] for p in sparse) + " are missing from most recent public Scorecard results, "
+                    "so a pipeline built on the API has to get vulnerability data from OSV directly.",
+        })
+
+    cheap_rows = [{
+        "check": c["check"], "share": round(c["share"], 4), "low": c["low"], "n": c["n"],
+        "lo": round(c["ci_low"], 4), "hi": round(c["ci_high"], 4),
+        "risk": meta[c["check"]]["risk"], "effort": meta[c["check"]]["fix_effort"],
+    } for c in cheap]
+
+    downloads = [{"name": n, "url": RAW_URL + n} for n in (
+        "sample.csv", "scorecard_checks.csv", "check_low_rates.csv", "check_meta.csv", "coverage.csv")]
+    top_gap = gaps[0] if gaps else None
+    og = (f"{packages:,} packages across {', '.join(ecosystems)}. " +
+          (f"{top_gap['check']} is low in {pc(top_gap['high']['low_share'])} of {top_gap['high']['ecosystem']} repos vs "
+           f"{pc(top_gap['low']['low_share'])} of {top_gap['low']['ecosystem']}." if top_gap else ""))
+    return {"stats": stats, "cards": cards, "ecosystems": ecosystems, "order": order, "cells": cells,
+            "cheap": cheap_rows, "coverage": coverage, "downloads": downloads, "og_description": og}
 
 
-def _page(findings_html: str, coverage: list[dict], today: datetime.date) -> str:
-    rows = "".join(
-        f"<tr><td>{c['ecosystem']}</td><td>{c['packages']}</td><td>{c['unique_repos']}</td>"
-        f"<td>{c['repos_with_recent_scorecard']}</td></tr>" for c in coverage
-    )
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scorecard check map</title>
-<style>
-:root {{ --bg:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e6e5e1; --accent:#2a78d6; }}
-body {{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }}
-main {{ max-width:860px; margin:0 auto; padding:32px 16px 64px; }}
-h1 {{ font-size:28px; line-height:1.2; margin:0 0 8px; }}
-.lead {{ color:var(--ink2); margin:0 0 24px; }}
-li {{ margin:6px 0; }}
-img {{ width:100%; height:auto; border:1px solid var(--line); border-radius:8px; margin:16px 0; background:#fcfcfb; }}
-table {{ border-collapse:collapse; width:100%; font-size:15px; }}
-th, td {{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }}
-a {{ color:var(--accent); }}
-footer {{ color:var(--ink2); font-size:14px; margin-top:32px; }}
-</style>
-</head>
-<body>
-<main>
-<h1>Which Scorecard checks are low most often, and where is help cheap?</h1>
-<p class="lead">The most depended-on packages in npm, PyPI, crates.io and Go, checked against the public OpenSSF Scorecard API on {today.isoformat()}. Built for the OpenSSF BEAR study on inherited supply chain risk.</p>
-<h2>Findings</h2>
-<ul>{findings_html}</ul>
-<img src="check-heatmap.svg" alt="Heatmap: share of repos with each Scorecard check at 0-4, by ecosystem">
-<img src="cheap-fixes.svg" alt="Dot chart: low-effort Scorecard checks that are often low, with 95% intervals">
-<h2>Sample</h2>
-<table><thead><tr><th>Ecosystem</th><th>Packages</th><th>Unique repos</th><th>Recent Scorecard</th></tr></thead><tbody>{rows}</tbody></table>
-<footer>Data, code and method: <a href="https://github.com/bhuvan-somisetty/scorecard-check-map">github.com/bhuvan-somisetty/scorecard-check-map</a>. Results are grouped by check and ecosystem; no project or maintainer is named.</footer>
-</main>
-</body>
-</html>
-"""
+def og_image(data: dict, out: Path) -> None:
+    """1200x630 link preview in the page colours."""
+    fig = plt.figure(figsize=(12, 6.3), dpi=100)
+    fig.patch.set_facecolor("#172c45")
+    fig.text(0.06, 0.84, "OPENSSF BEAR  ·  INHERITED SUPPLY CHAIN RISK", color="#9fb4c9", fontsize=15, family="DejaVu Sans")
+    fig.text(0.06, 0.65, "Which Scorecard checks are", color="#e9f0f5", fontsize=36, family="DejaVu Serif", weight="bold")
+    fig.text(0.06, 0.54, "low most often, and", color="#e9f0f5", fontsize=36, family="DejaVu Serif", weight="bold")
+    fig.text(0.06, 0.43, "where is help cheap?", color="#ff693d", fontsize=36, family="DejaVu Serif", weight="bold")
+    x = 0.06
+    for s in data["stats"][:3]:
+        fig.text(x, 0.2, s["value"], color="#e9f0f5", fontsize=34, family="DejaVu Serif", weight="bold")
+        fig.text(x, 0.13, s["label"].split(":")[0], color="#9fb4c9", fontsize=14, family="DejaVu Sans")
+        x += 0.3
+    fig.savefig(out, facecolor=fig.get_facecolor())
+    plt.close(fig)

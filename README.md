@@ -3,7 +3,29 @@
 Which OpenSSF Scorecard checks are low most often across npm, PyPI, crates.io and Go, and where
 is help cheap? A small, rerunnable study for the OpenSSF BEAR work on inherited supply chain risk.
 
-Live page: https://bhuvan-somisetty.github.io/scorecard-check-map/ · Report: [`report/REPORT.md`](report/REPORT.md)
+**Live page: https://bhuvan-somisetty.github.io/scorecard-check-map/** · Report: [`report/REPORT.md`](report/REPORT.md)
+
+[![The live page: headline numbers and finding cards](report/page-preview.png)](https://bhuvan-somisetty.github.io/scorecard-check-map/)
+
+## Key findings (data from 2026-12-08)
+
+- **Ecosystems differ.** Fuzzing is low in 97% of npm repos vs 57% of PyPI; Maintained in 59% of npm vs 24% of
+  PyPI; Security-Policy in 72% of crates.io vs 40% of PyPI; Code-Review in 64% of npm vs 40% of Go
+  (95% intervals don't overlap).
+- **Help is cheap in places.** Token-Permissions (62%), Security-Policy (56%) and Code-Review (49%) are often low,
+  and Scorecard rates their fixes as Low effort.
+- **The public API has a gap.** Vulnerabilities, Dependency-Update-Tool, CI-Tests and Contributors appear in only
+  36 of 834 recent results, so a BEAR pipeline should take vulnerability data from OSV directly.
+
+Rerunning `python run.py` regenerates every number, chart and the page from fresh data.
+
+## The live page
+
+- Headline numbers and one card per finding.
+- An interactive heatmap of checks by ecosystem: hover or focus a cell for counts and the 95% interval.
+- A "where help is cheap" ranking with Scorecard's own risk level on each check.
+- Method, fair-reporting rules, limits, and links to download every CSV.
+- Built from the data by `checkmap/report.py` into `docs/`, served by GitHub Pages.
 
 ![Heatmap of low Scorecard checks by ecosystem](report/check-heatmap.png)
 

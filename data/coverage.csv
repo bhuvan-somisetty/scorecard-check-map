@@ -1,0 +1,5 @@
+ecosystem,packages,packages_on_github,unique_repos,repos_with_recent_scorecard,repos_with_stale_scorecard
+npm,300,296,229,183,6
+PyPI,300,285,279,217,5
+crates.io,300,295,252,178,3
+Go,300,300,272,256,10

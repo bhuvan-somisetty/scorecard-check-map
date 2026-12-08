@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scorecard check map</title>
+<style>
+:root { --bg:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e6e5e1; --accent:#2a78d6; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width:860px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:28px; line-height:1.2; margin:0 0 8px; }
+.lead { color:var(--ink2); margin:0 0 24px; }
+li { margin:6px 0; }
+img { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; margin:16px 0; background:#fcfcfb; }
+table { border-collapse:collapse; width:100%; font-size:15px; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+a { color:var(--accent); }
+footer { color:var(--ink2); font-size:14px; margin-top:32px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Which Scorecard checks are low most often, and where is help cheap?</h1>
+<p class="lead">The most depended-on packages in npm, PyPI, crates.io and Go, checked against the public OpenSSF Scorecard API on 2026-12-08. Built for the OpenSSF BEAR study on inherited supply chain risk.</p>
+<h2>Findings</h2>
+<ul><li><strong>Fuzzing</strong> differs by ecosystem: low in 97% of npm repos vs 57% of PyPI (95% intervals don't overlap).</li><li><strong>Maintained</strong> differs by ecosystem: low in 59% of npm repos vs 24% of PyPI (95% intervals don't overlap).</li><li><strong>Security-Policy</strong> differs by ecosystem: low in 72% of crates.io repos vs 40% of PyPI (95% intervals don't overlap).</li><li><strong>Code-Review</strong> differs by ecosystem: low in 64% of npm repos vs 40% of Go (95% intervals don't overlap).</li><li><strong>Coverage gap:</strong> CI-Tests, Contributors, Dependency-Update-Tool, Vulnerabilities appear in only 36 of 834 recent public API results, so a pipeline built on the API can't rely on them; vulnerability data has to come from OSV directly.</li></ul>
+<img src="check-heatmap.svg" alt="Heatmap: share of repos with each Scorecard check at 0-4, by ecosystem">
+<img src="cheap-fixes.svg" alt="Dot chart: low-effort Scorecard checks that are often low, with 95% intervals">
+<h2>Sample</h2>
+<table><thead><tr><th>Ecosystem</th><th>Packages</th><th>Unique repos</th><th>Recent Scorecard</th></tr></thead><tbody><tr><td>npm</td><td>300</td><td>229</td><td>183</td></tr><tr><td>PyPI</td><td>300</td><td>279</td><td>217</td></tr><tr><td>crates.io</td><td>300</td><td>252</td><td>178</td></tr><tr><td>Go</td><td>300</td><td>272</td><td>256</td></tr></tbody></table>
+<footer>Data, code and method: <a href="https://github.com/bhuvan-somisetty/scorecard-check-map">github.com/bhuvan-somisetty/scorecard-check-map</a>. Results are grouped by check and ecosystem; no project or maintainer is named.</footer>
+</main>
+</body>
+</html>

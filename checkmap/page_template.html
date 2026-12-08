@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scorecard check map</title>
+<meta name="description" content="Which OpenSSF Scorecard checks are low most often across npm, PyPI, crates.io and Go, and where is help cheap?">
+<meta property="og:title" content="Scorecard check map">
+<meta property="og:description" content="__OG_DESCRIPTION__">
+<meta property="og:image" content="__SITE_URL__og-image.png">
+<meta property="og:url" content="__SITE_URL__">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #172c45;
+  --navy-2: #0f1f33;
+  --ice: #e9f0f5;
+  --paper: #f6f9fb;
+  --card: #ffffff;
+  --ink: #142235;
+  --ink-2: #4a5a6c;
+  --line: #d9e3eb;
+  --accent: #ff693d;
+  --blue: #2a78d6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--blue); text-underline-offset: 3px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+
+header.hero { position: relative; overflow: hidden; background: radial-gradient(1200px 500px at 85% -10%, #24476f 0%, transparent 60%), radial-gradient(900px 400px at 0% 120%, #1d3a5c 0%, transparent 55%), var(--navy); color: var(--ice); padding: 56px 0 44px; }
+header.hero::after { content: ""; position: absolute; inset: 0; opacity: .08; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #9fb4c9; margin: 0 0 14px; }
+h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: clamp(30px, 5vw, 48px); line-height: 1.1; margin: 0 0 16px; max-width: 820px; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { font-size: 18px; color: #c9d6e3; max-width: 720px; margin: 0 0 28px; }
+.hero-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; font-weight: 500; font-size: 15px; text-decoration: none; border: 1px solid rgba(233,240,245,.25); color: var(--ice); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1208; }
+.btn:hover { filter: brightness(1.08); }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: -28px; position: relative; z-index: 1; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(20,34,53,.04); }
+.stat b { display: block; font-family: Fraunces, Georgia, serif; font-size: 30px; font-weight: 600; line-height: 1.1; }
+.stat span { color: var(--ink-2); font-size: 14px; }
+
+section { padding: 44px 0 8px; }
+h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+.sub { color: var(--ink-2); margin: 0 0 20px; max-width: 760px; }
+
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+.card .k { font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 6px; }
+.card .big { font-family: Fraunces, Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.15; margin: 0 0 6px; }
+.card .big .vs { color: var(--ink-2); font-weight: 500; font-size: 18px; }
+.card .big .hi { color: var(--accent); }
+.card p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.card.wide { grid-column: 1 / -1; border-left: 4px solid var(--accent); }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.heat { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.heat th { font-weight: 500; font-size: 14px; color: var(--ink-2); padding: 4px; }
+.heat th.row { text-align: right; color: var(--ink); width: 34%; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heat td { text-align: center; font-size: 14px; font-weight: 500; border-radius: 6px; padding: 9px 2px; cursor: default; font-variant-numeric: tabular-nums; }
+.heat td:hover, .heat td:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
+.legend { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); margin-top: 12px; flex-wrap: wrap; }
+.legend .bar { width: 160px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #f3f8fe, #cde2fb, #9ec5f4, #6da7ec, #3987e5, #256abf, #184f95, #0d366b); }
+
+.dots { display: grid; gap: 14px; }
+.dot-row { display: grid; grid-template-columns: 170px 1fr 150px; align-items: center; gap: 12px; }
+.dot-row .name { font-weight: 500; text-align: right; }
+.track { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%); border-radius: 4px; }
+.ci { position: absolute; top: 8px; height: 3px; background: var(--blue); border-radius: 2px; }
+.pt { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--blue); border: 2px solid var(--card); }
+.risk { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-left: 6px; }
+.risk.high, .risk.critical { background: #fbebeb; color: #b42d2d; }
+.risk.medium, .risk.low { background: #eef2f6; color: var(--ink-2); }
+.dot-row .val { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 14px; }
+.axis { display: grid; grid-template-columns: 170px 1fr 150px; gap: 12px; font-size: 12px; color: var(--ink-2); }
+.axis .ticks { display: flex; justify-content: space-between; }
+
+.tip { position: fixed; pointer-events: none; background: var(--navy); color: var(--ice); padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.45; box-shadow: 0 6px 20px rgba(15,31,51,.25); opacity: 0; transition: opacity .12s ease-out; z-index: 10; max-width: 260px; }
+
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.cols .card h3 { font-size: 16px; margin: 0 0 8px; }
+.cols .card ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 15px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.data-table th, .data-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+.data-table td:not(:first-child), .data-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.downloads a { font-size: 14px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; background: var(--card); }
+footer p { margin: 0 0 6px; }
+.nowrap { white-space: nowrap; }
+footer { margin: 48px 0 0; padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
+
+@media (max-width: 760px) {
+  .nowrap { white-space: normal; overflow-wrap: anywhere; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .cards, .cols { grid-template-columns: 1fr; }
+  .dot-row, .axis { grid-template-columns: 110px 1fr 76px; }
+  .heat th.row { width: 38%; font-size: 13px; }
+  .heat td { font-size: 12px; padding: 8px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">OpenSSF BEAR · inherited supply chain risk</p>
+    <h1>Which Scorecard checks are low most often, and <em>where is help cheap?</em></h1>
+    <p class="lede">The most depended-on packages in npm, PyPI, crates.io and Go, checked against the public OpenSSF Scorecard API on __DATE__. Grouped by check and ecosystem, never by maintainer.</p>
+    <div class="hero-links">
+      <a class="btn primary" href="#findings">See the findings</a>
+      <a class="btn" href="__REPO_URL__">Code and data on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+
+  <section id="findings">
+    <h2>Findings</h2>
+    <p class="sub">Shares are of repos whose check scored 0-4 out of 10. Ecosystem differences are only listed when their 95% intervals don't overlap.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section>
+    <h2>Which checks are low, by ecosystem</h2>
+    <p class="sub">Darker means more repos are low on that check. Hover or focus a cell for counts and the 95% interval. * fewer than 30 repos scored.</p>
+    <div class="panel">
+      <table class="heat" id="heat" aria-label="Share of repos with each Scorecard check at 0-4, by ecosystem"></table>
+      <div class="legend"><span>0%</span><span class="bar" aria-hidden="true"></span><span>100% of scored repos low</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Where help is cheap</h2>
+    <p class="sub">Checks whose fixes Scorecard itself rates as Low effort, ranked by how often they are low. The dot is the share, the line its 95% interval.</p>
+    <div class="panel">
+      <div class="dots" id="dots"></div>
+      <div class="axis" aria-hidden="true"><span></span><div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><span></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it was done</h2>
+    <div class="cols">
+      <div class="card"><h3>Sample</h3><ul><li>300 most depended-on packages per ecosystem (ecosyste.ms)</li><li>Same ranking everywhere: dependents, not downloads</li><li>Mapped to GitHub; golang.org/x to its mirrors</li></ul></div>
+      <div class="card"><h3>Scoring</h3><ul><li>Latest public Scorecard result per repo</li><li>Results older than 90 days left out</li><li>Low = 0-4; -1 (not applicable) left out</li></ul></div>
+      <div class="card"><h3>Fair reporting</h3><ul><li>Grouped by check and ecosystem only</li><li>Risk from Scorecard's checks.yaml</li><li>Effort from Scorecard's probe definitions</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sample and data</h2>
+    <div class="panel">
+      <table class="data-table" id="coverage"></table>
+      <div class="downloads" id="downloads"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Limits</h2>
+    <div class="card"><ul style="margin:0;padding-left:18px;color:var(--ink-2)">
+      <li>Only GitHub-hosted repos can be scored, and some popular repos have no Scorecard result.</li>
+      <li>Top packages by dependents are a convenience sample, not a random one.</li>
+      <li>A low score is not proof of risk: Maintained, for example, is low for small finished libraries.</li>
+      <li>Checks missing from most public API results are reported as a coverage gap, not ranked.</li>
+    </ul></div>
+  </section>
+
+  <footer>
+    <p>Built for the <a href="https://github.com/ossf/wg-bear">OpenSSF BEAR working group</a> study on inherited supply chain risk.</p>
+    <p>Data, code and method: <a class="nowrap" href="__REPO_URL__">github.com/bhuvan-somisetty/scorecard-check-map</a> · Rerun with <code>python run.py</code></p>
+  </footer>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const DATA = __DATA__;
+const RAMP = ["#f3f8fe","#cde2fb","#9ec5f4","#6da7ec","#3987e5","#256abf","#184f95","#0d366b"];
+const pct = v => Math.round(v * 100) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function shade(v) {
+  const x = Math.max(0, Math.min(1, v)) * (RAMP.length - 1), i = Math.floor(x), f = x - i;
+  if (i >= RAMP.length - 1) return RAMP[RAMP.length - 1];
+  const a = RAMP[i], b = RAMP[i + 1], h = s => [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16));
+  const [r1, g1, b1] = h(a), [r2, g2, b2] = h(b);
+  return `rgb(${Math.round(r1 + (r2 - r1) * f)},${Math.round(g1 + (g2 - g1) * f)},${Math.round(b1 + (b2 - b1) * f)})`;
+}
+
+document.getElementById("stats").innerHTML = DATA.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
+
+document.getElementById("cards").innerHTML = DATA.cards.map(c => `
+  <div class="card${c.wide ? " wide" : ""}">
+    <p class="k">${esc(c.kicker)}</p>
+    <p class="big">${c.big}</p>
+    <p>${esc(c.text)}</p>
+  </div>`).join("");
+
+const heat = document.getElementById("heat");
+heat.innerHTML = `<thead><tr><th></th>${DATA.ecosystems.map(e => `<th scope="col">${esc(e)}</th>`).join("")}</tr></thead><tbody>` +
+  DATA.order.map(check => `<tr><th scope="row" class="row" title="${esc(check)}">${esc(check)}</th>` + DATA.ecosystems.map(e => {
+    const r = DATA.cells[e + "|" + check];
+    if (!r) return "<td>-</td>";
+    const dark = r.share > 0.55, small = r.n < 30;
+    return `<td tabindex="0" style="background:${shade(r.share)};color:${dark ? "#fff" : "#142235"}" data-tip="${esc(check)} · ${esc(e)}<br><b>${pct(r.share)}</b> low (${r.low} of ${r.n} repos)<br>95% interval ${pct(r.lo)}-${pct(r.hi)}${small ? "<br>fewer than 30 repos scored" : ""}">${pct(r.share)}${small ? "*" : ""}</td>`;
+  }).join("") + "</tr>").join("") + "</tbody>";
+
+document.getElementById("dots").innerHTML = DATA.cheap.map(p => `
+  <div class="dot-row">
+    <span class="name">${esc(p.check)}</span>
+    <div class="track" tabindex="0" data-tip="${esc(p.check)}<br><b>${pct(p.share)}</b> low (${p.low} of ${p.n} repos)<br>95% interval ${pct(p.lo)}-${pct(p.hi)}<br>Scorecard risk ${esc(p.risk)}, fix effort ${esc(p.effort)}">
+      <span class="ci" style="left:${p.lo * 100}%;width:${(p.hi - p.lo) * 100}%"></span>
+      <span class="pt" style="left:${p.share * 100}%"></span>
+    </div>
+    <span class="val">${pct(p.share)}<span class="risk ${esc(p.risk.toLowerCase())}">${esc(p.risk)} risk</span></span>
+  </div>`).join("");
+
+document.getElementById("coverage").innerHTML = `<thead><tr><th>Ecosystem</th><th>Packages</th><th>On GitHub</th><th>Unique repos</th><th>Recent Scorecard</th></tr></thead><tbody>` +
+  DATA.coverage.map(c => `<tr><td>${esc(c.ecosystem)}</td><td>${c.packages}</td><td>${c.packages_on_github}</td><td>${c.unique_repos}</td><td>${c.repos_with_recent_scorecard}</td></tr>`).join("") + "</tbody>";
+
+document.getElementById("downloads").innerHTML = DATA.downloads.map(d => `<a href="${d.url}">${esc(d.name)}</a>`).join("");
+
+const tip = document.getElementById("tip");
+function show(el, x, y) {
+  tip.innerHTML = el.dataset.tip; tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - w - 8, x + 12) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+document.querySelectorAll("[data-tip]").forEach(el => {
+  el.addEventListener("mouseenter", e => show(el, e.clientX, e.clientY));
+  el.addEventListener("mousemove", e => show(el, e.clientX, e.clientY));
+  el.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); show(el, r.left, r.top); });
+  el.addEventListener("blur", () => tip.style.opacity = 0);
+});
+</script>
+</body>
+</html>

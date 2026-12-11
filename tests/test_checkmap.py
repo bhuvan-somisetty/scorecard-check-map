@@ -3,7 +3,36 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from checkmap import analyze, meta, sample
+from unittest import mock
+
+from checkmap import analyze, meta, sample, scorecard
+
+
+class ScorecardCasingTest(unittest.TestCase):
+    def test_retries_with_the_casing_deps_dev_reports(self):
+        responses = {
+            "https://api.securityscorecards.dev/projects/github.com/burntsushi/bstr": None,
+            "https://api.deps.dev/v3/projects/github.com%2Fburntsushi%2Fbstr":
+                {"scorecard": {"repository": {"name": "github.com/BurntSushi/bstr"}}},
+            "https://api.securityscorecards.dev/projects/github.com/BurntSushi/bstr": {"score": 6.1, "checks": []},
+        }
+        with mock.patch.object(scorecard, "get_json", side_effect=responses.get):
+            self.assertEqual(scorecard.fetch_one("github.com/burntsushi/bstr")["score"], 6.1)
+
+    def test_no_retry_when_deps_dev_has_no_name(self):
+        with mock.patch.object(scorecard, "get_json", return_value=None) as get:
+            self.assertIsNone(scorecard.fetch_one("github.com/x/y"))
+        self.assertEqual(get.call_count, 2)
+
+    def test_asks_with_the_deps_dev_casing_first(self):
+        responses = {
+            "https://api.deps.dev/v3/projects/github.com%2Fmicrosoft%2Ftslib":
+                {"scorecard": {"repository": {"name": "github.com/Microsoft/tslib"}}},
+            "https://api.securityscorecards.dev/projects/github.com/microsoft/tslib": {"score": 5.5, "date": "2022-08-15"},
+            "https://api.securityscorecards.dev/projects/github.com/Microsoft/tslib": {"score": 8.1, "date": "2026-11-30"},
+        }
+        with mock.patch.object(scorecard, "get_json", side_effect=lambda url: responses.get(url)):
+            self.assertEqual(scorecard.fetch_one("github.com/microsoft/tslib")["score"], 8.1)
 
 
 class GithubRepoTest(unittest.TestCase):

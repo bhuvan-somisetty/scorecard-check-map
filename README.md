@@ -7,15 +7,24 @@ is help cheap? A small, rerunnable study for the OpenSSF BEAR work on inherited 
 
 [![The live page: headline numbers and finding cards](report/page-preview.png)](https://bhuvan-somisetty.github.io/scorecard-check-map/)
 
-## Key findings (data from 2026-12-08)
+## Key findings (data from 2026-12-08, rerun 2026-12-11)
 
-- **Ecosystems differ.** Fuzzing is low in 97% of npm repos vs 57% of PyPI; Maintained in 59% of npm vs 24% of
-  PyPI; Security-Policy in 72% of crates.io vs 40% of PyPI; Code-Review in 64% of npm vs 40% of Go
+- **Ecosystems differ.** Fuzzing is low in 96% of npm repos vs 59% of PyPI; Maintained in 59% of npm vs 24% of
+  PyPI; Security-Policy in 74% of crates.io vs 41% of PyPI; Code-Review in 64% of npm vs 39% of Go
   (95% intervals don't overlap).
-- **Help is cheap in places.** Token-Permissions (62%), Security-Policy (56%) and Code-Review (49%) are often low,
+- **Help is cheap in places.** Token-Permissions (63%), Security-Policy (56%) and Code-Review (50%) are often low,
   and Scorecard rates their fixes as Low effort.
 - **The public API has a gap.** Vulnerabilities, Dependency-Update-Tool, CI-Tests and Contributors appear in only
-  36 of 834 recent results, so a BEAR pipeline should take vulnerability data from OSV directly.
+  36 of 921 recent results, so a BEAR pipeline should take vulnerability data from OSV directly.
+
+**Corrections.** *2026-12-10:* repository names were lowercased before the Scorecard lookup, and the API matches
+names case-sensitively, so repos such as `microsoft/TypeScript` and `BurntSushi/*` looked unscored.
+*2026-12-11:* retrying only on a miss was not enough, because a lowercase name can also return an old result
+(`microsoft/tslib` returns one from 2022, `Microsoft/tslib` one from November 2026). Lookups now ask with the
+name deps.dev reports first. Results older than 90 days were already left out; with the fix only 6 repos are
+stale instead of 24, and 921 recent results are used instead of 903. Every share moved by 1 point or less and no
+finding changed. The same casing problem was found in the community pilot in
+[ossf/wg-bear#40](https://github.com/ossf/wg-bear/pull/40).
 
 Rerunning `python run.py` regenerates every number, chart and the page from fresh data.
 
